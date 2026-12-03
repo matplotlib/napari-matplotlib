@@ -4,10 +4,29 @@ import numpy as np
 import pytest
 
 from napari_matplotlib import FeaturesHistogramWidget, HistogramWidget
+from napari_matplotlib.histogram import _get_bins
 from napari_matplotlib.tests.helpers import (
     assert_figures_equal,
     assert_figures_not_equal,
 )
+
+
+@pytest.mark.parametrize(
+    "dtype, value",
+    [
+        (np.uint8, 0),
+        (np.int16, -7),
+        (np.int64, np.iinfo(np.int64).min),
+        (np.uint64, np.iinfo(np.uint64).max),
+    ],
+)
+def test_constant_integer_histogram(dtype, value):
+    image = np.full((4, 4), value, dtype=dtype)
+    edges = _get_bins(image)
+    assert len(edges) == 2
+    assert edges[0] < edges[1]
+    counts, _ = np.histogram(image, bins=edges)
+    np.testing.assert_array_equal(counts, [image.size])
 
 
 @pytest.mark.mpl_image_compare
