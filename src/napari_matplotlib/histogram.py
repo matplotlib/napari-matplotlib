@@ -44,9 +44,16 @@ def _get_bins(
         Array of evenly spaced bin edges.
     """
     if data.dtype.kind in {"i", "u"}:
+        low, high = int(data.min()), int(data.max())
+        if low == high:
+            # At large 64-bit values, adding half a unit can round back to the center.
+            center = float(low)
+            half_width = max(0.5, abs(np.spacing(center)))
+            return np.array([center - half_width, center + half_width])
+
         # Make sure integer data types have integer sized bins
-        step = np.ceil(np.ptp(data) / num_bins)
-        return np.arange(np.min(data), np.max(data) + step, step)
+        step = np.ceil((high - low) / num_bins)
+        return np.arange(low, high + step, step)
     else:
         # For other data types we can use exactly `num_bins` bins
         # (and `num_bins` + 1 bin edges)
